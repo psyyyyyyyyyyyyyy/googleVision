@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>이미지 라벨링 API 테스트</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        max-width: 800px;
+        margin: 0 auto;
+        padding: 20px;
+        background-color: #f5f5f5;
+      }
+      .container {
+        background: white;
+        padding: 30px;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+      h1 {
+        color: #333;
+        text-align: center;
+        margin-bottom: 30px;
+      }
+      .upload-area {
+        border: 2px dashed #ddd;
+        border-radius: 10px;
+        padding: 40px;
+        text-align: center;
+        margin-bottom: 20px;
+        transition: border-color 0.3s;
+      }
+      .upload-area:hover {
+        border-color: #4285f4;
+      }
+      .upload-area.dragover {
+        border-color: #4285f4;
+        background-color: #f0f8ff;
+      }
+      input[type="file"] {
+        margin: 10px 0;
+      }
+      button {
+        background-color: #4285f4;
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 16px;
+        margin: 10px 5px;
+      }
+      button:hover {
+        background-color: #3367d6;
+      }
+      button:disabled {
+        background-color: #ccc;
+        cursor: not-allowed;
+      }
+      .results {
+        margin-top: 30px;
+        padding: 20px;
+        background-color: #f8f9fa;
+        border-radius: 5px;
+      }
+      .label-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px;
+        margin: 5px 0;
+        background: white;
+        border-radius: 5px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+      .confidence {
+        background-color: #4285f4;
+        color: white;
+        padding: 4px 8px;
+        border-radius: 15px;
+        font-size: 12px;
+      }
+      .preview {
+        max-width: 100%;
+        max-height: 300px;
+        margin: 20px 0;
+        border-radius: 5px;
+      }
+      .loading {
+        text-align: center;
+        color: #666;
+      }
+      .error {
+        color: #d32f2f;
+        background-color: #ffebee;
+        padding: 10px;
+        border-radius: 5px;
+        margin: 10px 0;
+      }
+      .safe-search {
+        background-color: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 5px;
+        padding: 15px;
+        margin: 15px 0;
+      }
+      .safe-search h4 {
+        margin-top: 0;
+        color: #495057;
+      }
+      .safe-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #e9ecef;
+      }
+      .safe-item:last-child {
+        border-bottom: none;
+      }
+      .safe-level {
+        font-weight: bold;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 12px;
+      }
+      .level-very-low {
+        background-color: #d4edda;
+        color: #155724;
+      }
+      .level-low {
+        background-color: #d1ecf1;
+        color: #0c5460;
+      }
+      .level-medium {
+        background-color: #fff3cd;
+        color: #856404;
+      }
+      .level-high {
+        background-color: #f8d7da;
+        color: #721c24;
+      }
+      .level-very-high {
+        background-color: #f5c6cb;
+        color: #721c24;
+      }
+
+      /* Web Detection 스타일 */
+      .web-detection {
+        background-color: #e7f3ff;
+        border: 1px solid #b3d9ff;
+        border-radius: 8px;
+        padding: 15px;
+        margin: 15px 0;
+      }
+      .web-detection h4 {
+        color: #0066cc;
+        margin-bottom: 10px;
+      }
+      .web-entity {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px;
+        margin: 5px 0;
+        background-color: #f0f8ff;
+        border-radius: 5px;
+        border-left: 4px solid #0066cc;
+      }
+      .web-score {
+        background-color: #0066cc;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: bold;
+      }
+      .web-images {
+        margin: 10px 0;
+      }
+      .web-image-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .web-image-item {
+        background-color: #f8f9fa;
+        padding: 8px;
+        border-radius: 5px;
+        border: 1px solid #dee2e6;
+        font-size: 12px;
+      }
+      .web-page-item {
+        background-color: #f8f9fa;
+        padding: 10px;
+        margin: 5px 0;
+        border-radius: 5px;
+        border: 1px solid #dee2e6;
+      }
+      .web-page-title {
+        font-weight: bold;
+        color: #0066cc;
+        margin-bottom: 5px;
+      }
+      .web-page-url {
+        color: #666;
+        font-size: 12px;
+        word-break: break-all;
+      }
+
+      /* Face Detection 스타일 */
+      .face-detection {
+        background-color: #fff5f5;
+        border: 1px solid #fecaca;
+        border-radius: 8px;
+        padding: 15px;
+        margin: 15px 0;
+      }
+      .face-detection h4 {
+        color: #dc2626;
+        margin-bottom: 10px;
+      }
+      .face-item {
+        background-color: #fef2f2;
+        border: 1px solid #fecaca;
+        border-radius: 8px;
+        padding: 15px;
+        margin: 10px 0;
+      }
+      .face-emotions {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        margin: 10px 0;
+      }
+      .emotion-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 5px 8px;
+        background-color: #ffffff;
+        border-radius: 5px;
+        border: 1px solid #f3f4f6;
+      }
+      .face-info {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin: 10px 0;
+      }
+      .info-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 5px 8px;
+        background-color: #ffffff;
+        border-radius: 5px;
+        border: 1px solid #f3f4f6;
+        font-size: 12px;
+      }
+
+      /* Celebrity Detection 스타일 */
+      .celebrity-detection {
+        background-color: #fef7e0;
+        border: 1px solid #fbbf24;
+        border-radius: 8px;
+        padding: 15px;
+        margin: 15px 0;
+      }
+      .celebrity-detection h4 {
+        color: #d97706;
+        margin-bottom: 10px;
+      }
+      .celebrity-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px;
+        margin: 5px 0;
+        background-color: #fffbeb;
+        border-radius: 5px;
+        border-left: 4px solid #f59e0b;
+      }
+      .celebrity-score {
+        background-color: #f59e0b;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🏷️ 이미지 라벨링 API 테스트</h1>
+      <p>ML Kit와 동일한 기능을 제공하는 이미지 라벨링 API를 테스트해보세요!</p>
+
+      <div class="upload-area" id="uploadArea">
+        <p>📁 이미지를 드래그하여 놓거나 파일을 선택하세요</p>
+        <input type="file" id="imageFile" accept="image/*" />
+        <br />
+        <button onclick="analyzeImage()">🔍 이미지 라벨링</button>
+        <button onclick="analyzeSafeSearch()">🛡️ Safe Search</button>
+        <button onclick="analyzeWebDetection()">🌐 Web Detection</button>
+        <button onclick="analyzeFaceDetection()">😊 얼굴 인식</button>
+        <button onclick="analyzeCelebrity()">⭐ 유명인 인식</button>
+        <button onclick="analyzeComplete()">🎯 부분 분석</button>
+        <button onclick="analyzeFullComplete()">🚀 완전 분석</button>
+      </div>
+
+      <div id="preview"></div>
+      <div id="results"></div>
+    </div>
+
+    <script>
+      const uploadArea = document.getElementById("uploadArea");
+      const fileInput = document.getElementById("imageFile");
+      const preview = document.getElementById("preview");
+      const results = document.getElementById("results");
+
+      // 드래그 앤 드롭 기능
+      uploadArea.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        uploadArea.classList.add("dragover");
+      });
+
+      uploadArea.addEventListener("dragleave", () => {
+        uploadArea.classList.remove("dragover");
+      });
+
+      uploadArea.addEventListener("drop", (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove("dragover");
+
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+          fileInput.files = files;
+          showPreview(files[0]);
+        }
+      });
+
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files.length > 0) {
+          showPreview(e.target.files[0]);
+        }
+      });
+
+      function showPreview(file) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          preview.innerHTML = `<img src="${e.target.result}" class="preview" alt="미리보기">`;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      async function analyzeImage() {
+        const file = fileInput.files[0];
+        if (!file) {
+          alert("이미지를 선택해주세요!");
+          return;
+        }
+
+        results.innerHTML =
+          '<div class="loading">🔄 이미지 라벨링을 분석하고 있습니다...</div>';
+
+        const formData = new FormData();
+        formData.append("image", file);
+
+        try {
+          const response = await fetch("/api/image/analyze", {
+            method: "POST",
+            body: formData,
+          });
+
+          const data = await response.json();
+
+          if (data.labels && data.labels.length > 0) {
+            let html = "<h3>🎯 감지된 라벨들:</h3>";
+            data.labels.forEach((label, index) => {
+              const confidence = Math.round(label.confidence * 100);
+              html += `
+                             <div class="label-item">
+                                 <span><strong>${index + 1}. ${
+                label.text
+              }</strong></span>
+                                 <span class="confidence">${confidence}%</span>
+                             </div>
+                         `;
+            });
+            results.innerHTML = html;
+          } else {
+            results.innerHTML = `<div class="error">❌ ${
+              data.message || "라벨을 감지할 수 없습니다."
+            }</div>`;
+          }
+        } catch (error) {
+          results.innerHTML = `<div class="error">❌ 오류가 발생했습니다: ${error.message}</div>`;
+        }
+      }
+
+      async function analyzeSafeSearch() {
+        const file = fileInput.files[0];
+        if (!file) {
+          alert("이미지를 선택해주세요!");
+          return;
+        }
+
+        results.innerHTML =
+          '<div class="loading">🔄 Safe Search를 분석하고 있습니다...</div>';
+
+        const formData = new FormData();
+        formData.append("image", file);
+
+        try {
+          const response = await fetch("/api/image/safe-search", {
+            method: "POST",
+            body: formData,
+          });
+
+          const data = await response.json();
+
+          if (data.adult !== null) {
+            let html = '<div class="safe-search"><h4>🛡️ Safe Search 결과:</h4>';
+
+            const safeItems = [
+              { label: "성인 콘텐츠", value: data.adult },
+              { label: "스푸핑/가짜", value: data.spoof },
+              { label: "의료 관련", value: data.medical },
+              { label: "폭력적 내용", value: data.violence },
+              { label: "선정적 내용", value: data.racy },
+            ];
+
+            safeItems.forEach((item) => {
+              const levelClass = getSafeLevelClass(item.value);
+              html += `
+                 <div class="safe-item">
+                   <span>${item.label}</span>
+                   <span class="safe-level ${levelClass}">${item.value}</span>
+                 </div>
+               `;
+            });
+
+            html += "</div>";
+            results.innerHTML = html;
+          } else {
+            results.innerHTML = `<div class="error">❌ ${
+              data.message || "Safe Search 정보를 가져올 수 없습니다."
+            }</div>`;
+          }
+        } catch (error) {
+          results.innerHTML = `<div class="error">❌ 오류가 발생했습니다: ${error.message}</div>`;
+        }
+      }
+
+      async function analyzeComplete() {
+        const file = fileInput.files[0];
+        if (!file) {
+          alert("이미지를 선택해주세요!");
+          return;
+        }
+
+        results.innerHTML =
+          '<div class="loading">🔄 전체 이미지 분석을 진행하고 있습니다...</div>';
+
+        const formData = new FormData();
+        formData.append("image", file);
+
+        try {
+          const response = await fetch("/api/image/analyze-complete", {
+            method: "POST",
+            body: formData,
+          });
+
+          const data = await response.json();
+
+          let html = "";
+
+          // 라벨링 결과
+          if (data.labels && data.labels.length > 0) {
+            html += "<h3>🎯 감지된 라벨들:</h3>";
+            data.labels.forEach((label, index) => {
+              const confidence = Math.round(label.confidence * 100);
+              html += `
+                 <div class="label-item">
+                   <span><strong>${index + 1}. ${label.text}</strong></span>
+                   <span class="confidence">${confidence}%</span>
+                 </div>
+               `;
+            });
+          }
+
+          // Safe Search 결과
+          if (data.safeSearch && data.safeSearch.adult !== null) {
+            html += '<div class="safe-search"><h4>🛡️ Safe Search 결과:</h4>';
+
+            const safeItems = [
+              { label: "성인 콘텐츠", value: data.safeSearch.adult },
+              { label: "스푸핑/가짜", value: data.safeSearch.spoof },
+              { label: "의료 관련", value: data.safeSearch.medical },
+              { label: "폭력적 내용", value: data.safeSearch.violence },
+              { label: "선정적 내용", value: data.safeSearch.racy },
+            ];
+
+            safeItems.forEach((item) => {
+              const levelClass = getSafeLevelClass(item.value);
+              html += `
+                 <div class="safe-item">
+                   <span>${item.label}</span>
+                   <span class="safe-level ${levelClass}">${item.value}</span>
+                 </div>
+               `;
+            });
+
+            html += "</div>";
+          }
+
+          if (html) {
+            results.innerHTML = html;
+          } else {
+            results.innerHTML = `<div class="error">❌ ${
+              data.message || "분석 결과를 가져올 수 없습니다."
+            }</div>`;
+          }
+        } catch (error) {
+          results.innerHTML = `<div class="error">❌ 오류가 발생했습니다: ${error.message}</div>`;
+        }
+      }
+
+      async function analyzeWebDetection() {
+        const file = fileInput.files[0];
+        if (!file) {
+          alert("이미지를 선택해주세요!");
+          return;
+        }
+
+        results.innerHTML =
+          '<div class="loading">🔄 Web Detection을 분석하고 있습니다...</div>';
+
+        const formData = new FormData();
+        formData.append("image", file);
+
+        try {
+          const response = await fetch("/api/image/web-detection", {
+            method: "POST",
+            body: formData,
+          });
+
+          const data = await response.json();
+
+          if (
+            data.webEntities ||
+            data.fullMatchingImages ||
+            data.partialMatchingImages ||
+            data.pagesWithMatchingImages ||
+            data.visuallySimilarImages
+          ) {
+            let html =
+              '<div class="web-detection"><h4>🌐 Web Detection 결과:</h4>';
+
+            // Web Entities
+            if (data.webEntities && data.webEntities.length > 0) {
+              html += "<h5>🏷️ 웹 엔티티:</h5>";
+              data.webEntities.forEach((entity) => {
+                const score = Math.round(entity.score * 100);
+                html += `
+                  <div class="web-entity">
+                    <span>${entity.description}</span>
+                    <span class="web-score">${score}%</span>
+                  </div>
+                `;
+              });
+            }
+
+            // Full Matching Images
+            if (data.fullMatchingImages && data.fullMatchingImages.length > 0) {
+              html += '<div class="web-images"><h5>🎯 완전 일치 이미지:</h5>';
+              html += '<div class="web-image-list">';
+              data.fullMatchingImages.slice(0, 5).forEach((image) => {
+                const score = Math.round(image.score * 100);
+                html += `
+                  <div class="web-image-item">
+                    <div>점수: ${score}%</div>
+                    <div>${image.url}</div>
+                  </div>
+                `;
+              });
+              html += "</div></div>";
+            }
+
+            // Pages with Matching Images
+            if (
+              data.pagesWithMatchingImages &&
+              data.pagesWithMatchingImages.length > 0
+            ) {
+              html += '<div class="web-images"><h5>📄 관련 웹페이지:</h5>';
+              data.pagesWithMatchingImages.slice(0, 3).forEach((page) => {
+                const score = Math.round(page.score * 100);
+                html += `
+                  <div class="web-page-item">
+                    <div class="web-page-title">${
+                      page.pageTitle || "제목 없음"
+                    }</div>
+                    <div class="web-page-url">${page.url}</div>
+                    <div>점수: ${score}%</div>
+                  </div>
+                `;
+              });
+              html += "</div>";
+            }
+
+            // Visually Similar Images
+            if (
+              data.visuallySimilarImages &&
+              data.visuallySimilarImages.length > 0
+            ) {
+              html += '<div class="web-images"><h5>👁️ 시각적 유사 이미지:</h5>';
+              html += '<div class="web-image-list">';
+              data.visuallySimilarImages.slice(0, 5).forEach((image) => {
+                const score = Math.round(image.score * 100);
+                html += `
+                  <div class="web-image-item">
+                    <div>점수: ${score}%</div>
+                    <div>${image.url}</div>
+                  </div>
+                `;
+              });
+              html += "</div></div>";
+            }
+
+            html += "</div>";
+            results.innerHTML = html;
+          } else {
+            results.innerHTML = `<div class="error">❌ ${
+              data.message || "Web Detection 정보를 가져올 수 없습니다."
+            }</div>`;
+          }
+        } catch (error) {
+          results.innerHTML = `<div class="error">❌ 오류가 발생했습니다: ${error.message}</div>`;
+        }
+      }
+
+      async function analyzeFaceDetection() {
+        const file = fileInput.files[0];
+        if (!file) {
+          alert("이미지를 선택해주세요!");
+          return;
+        }
+
+        results.innerHTML =
+          '<div class="loading">🔄 얼굴 인식을 분석하고 있습니다...</div>';
+
+        const formData = new FormData();
+        formData.append("image", file);
+
+        try {
+          const response = await fetch("/api/image/face-detection", {
+            method: "POST",
+            body: formData,
+          });
+
+          const data = await response.json();
+
+          if (data.faces && data.faces.length > 0) {
+            let html =
+              '<div class="face-detection"><h4>😊 얼굴 인식 결과:</h4>';
+
+            data.faces.forEach((face, index) => {
+              const confidence = Math.round(face.detectionConfidence * 100);
+              html += `
+                <div class="face-item">
+                  <h5>얼굴 ${index + 1} (신뢰도: ${confidence}%)</h5>
+                  
+                  <div class="face-emotions">
+                    <div class="emotion-item">
+                      <span>😊 기쁨</span>
+                      <span>${face.joyLikelihood}</span>
+                    </div>
+                    <div class="emotion-item">
+                      <span>😢 슬픔</span>
+                      <span>${face.sorrowLikelihood}</span>
+                    </div>
+                    <div class="emotion-item">
+                      <span>😠 분노</span>
+                      <span>${face.angerLikelihood}</span>
+                    </div>
+                    <div class="emotion-item">
+                      <span>😲 놀람</span>
+                      <span>${face.surpriseLikelihood}</span>
+                    </div>
+                  </div>
+                  
+                  <div class="face-info">
+                    <div class="info-item">
+                      <span>노출 부족</span>
+                      <span>${face.underExposedLikelihood}</span>
+                    </div>
+                    <div class="info-item">
+                      <span>흐림</span>
+                      <span>${face.blurredLikelihood}</span>
+                    </div>
+                    <div class="info-item">
+                      <span>모자/헤드웨어</span>
+                      <span>${face.headwearLikelihood}</span>
+                    </div>
+                  </div>
+                  
+                  <div class="face-info">
+                    <div class="info-item">
+                      <span>회전 각도</span>
+                      <span>${Math.round(face.rollAngle)}°</span>
+                    </div>
+                    <div class="info-item">
+                      <span>좌우 각도</span>
+                      <span>${Math.round(face.panAngle)}°</span>
+                    </div>
+                    <div class="info-item">
+                      <span>상하 각도</span>
+                      <span>${Math.round(face.tiltAngle)}°</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            });
+
+            html += "</div>";
+            results.innerHTML = html;
+          } else {
+            results.innerHTML = `<div class="error">❌ ${
+              data.message || "얼굴을 감지할 수 없습니다."
+            }</div>`;
+          }
+        } catch (error) {
+          results.innerHTML = `<div class="error">❌ 오류가 발생했습니다: ${error.message}</div>`;
+        }
+      }
+
+      async function analyzeCelebrity() {
+        const file = fileInput.files[0];
+        if (!file) {
+          alert("이미지를 선택해주세요!");
+          return;
+        }
+
+        results.innerHTML =
+          '<div class="loading">🔄 유명인 인식을 분석하고 있습니다...</div>';
+
+        const formData = new FormData();
+        formData.append("image", file);
+
+        try {
+          const response = await fetch("/api/image/celebrity-recognition", {
+            method: "POST",
+            body: formData,
+          });
+
+          const data = await response.json();
+
+          if (data.webEntities && data.webEntities.length > 0) {
+            let html =
+              '<div class="celebrity-detection"><h4>⭐ 유명인 인식 결과:</h4>';
+
+            data.webEntities.forEach((celebrity, index) => {
+              const score = Math.round(celebrity.score * 100);
+              html += `
+                <div class="celebrity-item">
+                  <span><strong>${celebrity.description}</strong></span>
+                  <span class="celebrity-score">${score}%</span>
+                </div>
+              `;
+            });
+
+            // 관련 웹페이지도 표시
+            if (
+              data.pagesWithMatchingImages &&
+              data.pagesWithMatchingImages.length > 0
+            ) {
+              html += "<h5>📄 관련 정보:</h5>";
+              data.pagesWithMatchingImages.slice(0, 3).forEach((page) => {
+                html += `
+                  <div class="web-page-item">
+                    <div class="web-page-title">${
+                      page.pageTitle || "제목 없음"
+                    }</div>
+                    <div class="web-page-url">${page.url}</div>
+                  </div>
+                `;
+              });
+            }
+
+            html += "</div>";
+            results.innerHTML = html;
+          } else {
+            results.innerHTML = `<div class="error">❌ ${
+              data.message || "유명인을 감지할 수 없습니다."
+            }</div>`;
+          }
+        } catch (error) {
+          results.innerHTML = `<div class="error">❌ 오류가 발생했습니다: ${error.message}</div>`;
+        }
+      }
+
+      async function analyzeFullComplete() {
+        const file = fileInput.files[0];
+        if (!file) {
+          alert("이미지를 선택해주세요!");
+          return;
+        }
+
+        results.innerHTML =
+          '<div class="loading">🔄 완전한 이미지 분석을 진행하고 있습니다...</div>';
+
+        const formData = new FormData();
+        formData.append("image", file);
+
+        try {
+          const response = await fetch("/api/image/analyze-full", {
+            method: "POST",
+            body: formData,
+          });
+
+          const data = await response.json();
+
+          let html = "";
+
+          // 라벨링 결과
+          if (data.labels && data.labels.length > 0) {
+            html += "<h3>🎯 감지된 라벨들:</h3>";
+            data.labels.forEach((label, index) => {
+              const confidence = Math.round(label.confidence * 100);
+              html += `
+                <div class="label-item">
+                  <span><strong>${index + 1}. ${label.text}</strong></span>
+                  <span class="confidence">${confidence}%</span>
+                </div>
+              `;
+            });
+          }
+
+          // Safe Search 결과
+          if (data.safeSearch && data.safeSearch.adult !== null) {
+            html += '<div class="safe-search"><h4>🛡️ Safe Search 결과:</h4>';
+
+            const safeItems = [
+              { label: "성인 콘텐츠", value: data.safeSearch.adult },
+              { label: "스푸핑/가짜", value: data.safeSearch.spoof },
+              { label: "의료 관련", value: data.safeSearch.medical },
+              { label: "폭력적 내용", value: data.safeSearch.violence },
+              { label: "선정적 내용", value: data.safeSearch.racy },
+            ];
+
+            safeItems.forEach((item) => {
+              const levelClass = getSafeLevelClass(item.value);
+              html += `
+                <div class="safe-item">
+                  <span>${item.label}</span>
+                  <span class="safe-level ${levelClass}">${item.value}</span>
+                </div>
+              `;
+            });
+
+            html += "</div>";
+          }
+
+          // Web Detection 결과
+          if (
+            data.webDetection &&
+            (data.webDetection.webEntities ||
+              data.webDetection.fullMatchingImages)
+          ) {
+            html +=
+              '<div class="web-detection"><h4>🌐 Web Detection 결과:</h4>';
+
+            // Web Entities
+            if (
+              data.webDetection.webEntities &&
+              data.webDetection.webEntities.length > 0
+            ) {
+              html += "<h5>🏷️ 웹 엔티티:</h5>";
+              data.webDetection.webEntities.slice(0, 5).forEach((entity) => {
+                const score = Math.round(entity.score * 100);
+                html += `
+                  <div class="web-entity">
+                    <span>${entity.description}</span>
+                    <span class="web-score">${score}%</span>
+                  </div>
+                `;
+              });
+            }
+
+            // Pages with Matching Images
+            if (
+              data.webDetection.pagesWithMatchingImages &&
+              data.webDetection.pagesWithMatchingImages.length > 0
+            ) {
+              html += '<div class="web-images"><h5>📄 관련 웹페이지:</h5>';
+              data.webDetection.pagesWithMatchingImages
+                .slice(0, 2)
+                .forEach((page) => {
+                  const score = Math.round(page.score * 100);
+                  html += `
+                  <div class="web-page-item">
+                    <div class="web-page-title">${
+                      page.pageTitle || "제목 없음"
+                    }</div>
+                    <div class="web-page-url">${page.url}</div>
+                    <div>점수: ${score}%</div>
+                  </div>
+                `;
+                });
+              html += "</div>";
+            }
+
+            html += "</div>";
+          }
+
+          if (html) {
+            results.innerHTML = html;
+          } else {
+            results.innerHTML = `<div class="error">❌ ${
+              data.message || "분석 결과를 가져올 수 없습니다."
+            }</div>`;
+          }
+        } catch (error) {
+          results.innerHTML = `<div class="error">❌ 오류가 발생했습니다: ${error.message}</div>`;
+        }
+      }
+
+      function getSafeLevelClass(level) {
+        switch (level) {
+          case "매우 낮음":
+            return "level-very-low";
+          case "낮음":
+            return "level-low";
+          case "보통":
+            return "level-medium";
+          case "높음":
+            return "level-high";
+          case "매우 높음":
+            return "level-very-high";
+          default:
+            return "level-low";
+        }
+      }
+
+      // 페이지 로드 시 API 상태 확인
+      fetch("/api/image/health")
+        .then((response) => response.text())
+        .then((data) => console.log("API 상태:", data))
+        .catch((error) => console.error("API 연결 오류:", error));
+    </script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+com\example\imagelabeling\dto\ImageAnalysisResponse.class
+com\example\imagelabeling\controller\ImageLabelingController.class
+com\example\imagelabeling\ImageLabelingApiApplication.class
+com\example\imagelabeling\dto\ImageLabelResponse$LabelInfo.class
+com\example\imagelabeling\dto\FaceDetectionResponse$BoundingBox.class
+com\example\imagelabeling\dto\FaceDetectionResponse$FaceInfo.class
+com\example\imagelabeling\service\ImageLabelingService.class
+com\example\imagelabeling\dto\ImageLabelResponse.class
+com\example\imagelabeling\service\ImageLabelingService$1.class
+com\example\imagelabeling\dto\WebDetectionResponse.class
+com\example\imagelabeling\dto\WebDetectionResponse$WebPage.class
+com\example\imagelabeling\dto\FaceDetectionResponse.class
+com\example\imagelabeling\dto\SafeSearchResponse.class
+com\example\imagelabeling\dto\FaceDetectionResponse$Landmark.class
+com\example\imagelabeling\controller\WelcomeController.class
+com\example\imagelabeling\dto\WebDetectionResponse$WebEntity.class
+com\example\imagelabeling\dto\WebDetectionResponse$WebImage.class

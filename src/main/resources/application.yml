@@ -1,0 +1,24 @@
+server:
+  port: 8080
+  address: 0.0.0.0 # 모든 네트워크 인터페이스에서 접근 허용
+
+spring:
+  application:
+    name: image-labeling-api
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+      enabled: true
+
+# Google Cloud 설정
+google:
+  cloud:
+    project-id: ${GOOGLE_CLOUD_PROJECT_ID:your-project-id}
+    # 서비스 계정 키 파일 경로 (선택사항)
+    # credentials-path: ${GOOGLE_APPLICATION_CREDENTIALS:}
+
+logging:
+  level:
+    com.example.imagelabeling: DEBUG
+    com.google.cloud: INFO
